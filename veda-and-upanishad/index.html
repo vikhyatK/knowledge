@@ -64,6 +64,9 @@
       width: 100%;
       height: 100%;
       cursor: grab;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
     canvas:active { cursor: grabbing; }
     aside {
@@ -1384,87 +1387,168 @@ if (dx * dx + dy * dy <= n.r * n.r) return n;
 }
 return null;
 }
-let panning = false;
-let moved = false;
-let downX = 0;
-let downY = 0;
-let panStartX = 0;
-let panStartY = 0;
-let dragOffsetX = 0;
-let dragOffsetY = 0;
-canvas.addEventListener('pointerdown', function (e) {
-const hit = hitTest(e.clientX, e.clientY);
-moved = false;
-downX = e.clientX;
-downY = e.clientY;
-canvas.setPointerCapture(e.pointerId);
-if (hit) {
-const wp = screenToWorld(e.clientX, e.clientY);
-activeNode = hit;
-activeNode.vx = 0;
-activeNode.vy = 0;
-dragOffsetX = hit.x - wp.x;
-dragOffsetY = hit.y - wp.y;
-simEnergy = Math.max(simEnergy, 0.85);
-canvas.style.cursor = 'grabbing';
-} else {
-panning = true;
-panStartX = e.clientX - cam.x;
-panStartY = e.clientY - cam.y;
-canvas.style.cursor = 'grabbing';
-}
-});
-canvas.addEventListener('pointermove', function (e) {
-if (Math.hypot(e.clientX - downX, e.clientY - downY) > 3) {
-moved = true;
-}
-if (activeNode) {
-const wp = screenToWorld(e.clientX, e.clientY);
-activeNode.x = wp.x + dragOffsetX;
-activeNode.y = wp.y + dragOffsetY;
-activeNode.vx = 0;
-activeNode.vy = 0;
-simEnergy = Math.max(simEnergy, 0.85);
-return;
-}
-if (panning) {
-cam.x = e.clientX - panStartX;
-cam.y = e.clientY - panStartY;
-return;
-}
-const hit = hitTest(e.clientX, e.clientY);
-hoveredId = hit ? hit.id : null;
-canvas.style.cursor = hit ? 'grab' : 'default';
-});
-canvas.addEventListener('pointerleave', function () {
-if (!activeNode) hoveredId = null;
-});
-function endPointer(e) {
-if (!moved) {
-selectNode(activeNode || hitTest(e.clientX, e.clientY));
-}
-activeNode = null;
-panning = false;
-const hit = hitTest(e.clientX, e.clientY);
-hoveredId = hit ? hit.id : null;
-canvas.style.cursor = hit ? 'grab' : 'default';
-}
-canvas.addEventListener('pointerup', endPointer);
-canvas.addEventListener('pointercancel', endPointer);
-canvas.addEventListener('dblclick', function (e) {
-const hit = hitTest(e.clientX, e.clientY);
-if (!hit) return;
-hit.pinned = !hit.pinned;
-hit.vx = 0;
-hit.vy = 0;
-simEnergy = Math.max(simEnergy, 0.6);
-selectNode(hit);
-});
-canvas.addEventListener('wheel', function (e) {
-e.preventDefault();
-const factor = e.deltaY < 0 ? 1.12 : 0.89;
-cam.k = Math.min(2.6, Math.max(0.22, cam.k * factor));
-}, { passive: false });
+const activePointers = new Map();
+      let panning = false;
+      let moved = false;
+      let pendingNode = null;
+      let isTouchDrag = false;
+      let downX = 0;
+      let downY = 0;
+      let panStartX = 0;
+      let panStartY = 0;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+      let pinchWorldX = 0;
+      let pinchWorldY = 0;
+      let lastTapTime = 0;
+      let lastTapNodeId = null;
+
+      function getPinchPair() {
+        const vals = Array.from(activePointers.values());
+        return { a: vals.at(0), b: vals.at(1) };
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        canvas.setPointerCapture(e.pointerId);
+
+        // Two fingers down -> switch immediately to pinch-zoom + two-finger pan
+        if (activePointers.size === 2) {
+          const pair = getPinchPair();
+          const midX = (pair.a.x + pair.b.x) / 2;
+          const midY = (pair.a.y + pair.b.y) / 2;
+          const wp = screenToWorld(midX, midY);
+          pinchStartDist = Math.hypot(pair.b.x - pair.a.x, pair.b.y - pair.a.y) || 1;
+          pinchStartScale = cam.k;
+          pinchWorldX = wp.x;
+          pinchWorldY = wp.y;
+          activeNode = null;
+          pendingNode = null;
+          panning = false;
+          moved = true;
+          return;
+        }
+
+        if (activePointers.size > 2) return;
+
+        const hit = hitTest(e.clientX, e.clientY);
+        moved = false;
+        isTouchDrag = e.pointerType === 'touch';
+        downX = e.clientX;
+        downY = e.clientY;
+        pendingNode = hit;
+        activeNode = null;
+        panning = true;
+        panStartX = e.clientX - cam.x;
+        panStartY = e.clientY - cam.y;
+
+        if (hit && !isTouchDrag) {
+          const wp = screenToWorld(e.clientX, e.clientY);
+          activeNode = hit;
+          panning = false;
+          activeNode.vx = 0;
+          activeNode.vy = 0;
+          dragOffsetX = hit.x - wp.x;
+          dragOffsetY = hit.y - wp.y;
+          simEnergy = Math.max(simEnergy, 0.85);
+        }
+        canvas.style.cursor = 'grabbing';
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        if (activePointers.size === 2) {
+          const pair = getPinchPair();
+          const rect = canvas.getBoundingClientRect();
+          const dist = Math.hypot(pair.b.x - pair.a.x, pair.b.y - pair.a.y) || 1;
+          const nextScale = Math.min(2.6, Math.max(0.22, pinchStartScale * (dist / pinchStartDist)));
+          const midX = (pair.a.x + pair.b.x) / 2 - rect.left - width / 2;
+          const midY = (pair.a.y + pair.b.y) / 2 - rect.top - height / 2;
+          cam.k = nextScale;
+          cam.x = midX - pinchWorldX * cam.k;
+          cam.y = midY - pinchWorldY * cam.k;
+          return;
+        }
+
+        const travel = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (travel > (isTouchDrag ? 8 : 3)) {
+          moved = true;
+        }
+
+        if (activeNode) {
+          const wp = screenToWorld(e.clientX, e.clientY);
+          activeNode.x = wp.x + dragOffsetX;
+          activeNode.y = wp.y + dragOffsetY;
+          activeNode.vx = 0;
+          activeNode.vy = 0;
+          simEnergy = Math.max(simEnergy, 0.85);
+          return;
+        }
+
+        if (panning) {
+          cam.x = e.clientX - panStartX;
+          cam.y = e.clientY - panStartY;
+          return;
+        }
+
+        const hit = hitTest(e.clientX, e.clientY);
+        hoveredId = hit ? hit.id : null;
+        canvas.style.cursor = hit ? 'grab' : 'default';
+      });
+
+      canvas.addEventListener('pointerleave', function () {
+        if (!activeNode && activePointers.size === 0) hoveredId = null;
+      });
+
+      function endPointer(e) {
+        activePointers.delete(e.pointerId);
+
+        if (activePointers.size === 1) {
+          const remaining = Array.from(activePointers.values()).at(0);
+          panning = true;
+          panStartX = remaining.x - cam.x;
+          panStartY = remaining.y - cam.y;
+          return;
+        }
+
+        if (activePointers.size === 0 && !moved) {
+          const tapped = pendingNode || hitTest(e.clientX, e.clientY);
+          const now = Date.now();
+          if (tapped && tapped.id === lastTapNodeId && now - lastTapTime < 320) {
+            tapped.pinned = !tapped.pinned;
+            tapped.vx = 0;
+            tapped.vy = 0;
+            simEnergy = Math.max(simEnergy, 0.6);
+            lastTapTime = 0;
+            lastTapNodeId = null;
+          } else {
+            lastTapTime = now;
+            lastTapNodeId = tapped ? tapped.id : null;
+          }
+          selectNode(tapped);
+        }
+
+        activeNode = null;
+        pendingNode = null;
+        panning = false;
+        const hit = e.pointerType === 'touch' ? null : hitTest(e.clientX, e.clientY);
+        hoveredId = hit ? hit.id : null;
+        canvas.style.cursor = hit ? 'grab' : 'default';
+      }
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      canvas.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        cam.k = Math.min(2.6, Math.max(0.22, cam.k * factor));
+      }, { passive: false });
 document.getElementById('search').addEventListener('input', applyFilters);
 typeFilter.addEventListener('change', applyFilters);
 document.getElementById('togglePath').addEventListener('click', function (e) {
