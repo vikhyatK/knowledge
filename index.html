@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vedas &amp; Upanishads Knowledge Graph</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #07090F;
+      color: #E4E1D9;
+      display: grid;
+      grid-template-columns: 1fr 355px;
+      grid-template-rows: 54px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      background: rgba(13, 17, 27, 0.94);
+      border-bottom: 1px solid rgba(201, 191, 169, 0.16);
+      overflow-x: auto;
+    }
+    header h1 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+      white-space: nowrap;
+      color: #EAE5D9;
+      letter-spacing: 0.02em;
+    }
+    header input, header select, header button {
+      font-size: 12px;
+      padding: 6px 9px;
+      border: 1px solid rgba(201, 191, 169, 0.24);
+      border-radius: 5px;
+      background: rgba(22, 28, 42, 0.9);
+      color: #E4E1D9;
+      white-space: nowrap;
+    }
+    header input { flex: 1; min-width: 140px; max-width: 240px; }
+    header button { cursor: pointer; }
+    header button:hover { background: rgba(42, 52, 74, 0.95); }
+    header button.active {
+      background: rgba(184, 164, 114, 0.24);
+      border-color: rgba(228, 216, 184, 0.62);
+      color: #F5EEDB;
+    }
+    #stageWrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06080E;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    aside {
+      border-left: 1px solid rgba(201, 191, 169, 0.16);
+      background: rgba(12, 16, 25, 0.96);
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #D7D3C8;
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .step-badge {
+      background: rgba(228, 216, 184, 0.18);
+      border-color: rgba(228, 216, 184, 0.52);
+      color: #F2E8CA;
+      font-weight: 600;
+    }
+    aside h2 { margin: 2px 0 6px; font-size: 16.5px; color: #F2EEE4; }
+    aside h3 {
+      margin: 14px 0 6px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9A9488;
+    }
+    .desc {
+      margin: 8px 0 10px;
+      padding: 9px 10px;
+      background: rgba(24, 31, 46, 0.72);
+      border-left: 2px solid #B8A472;
+      border-radius: 4px;
+      color: #E5E1D6;
+    }
+    .resource-list { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 10px; }
+    .resource-link {
+      display: block;
+      padding: 7px 9px;
+      border-radius: 5px;
+      border: 1px solid rgba(184, 164, 114, 0.36);
+      background: rgba(184, 164, 114, 0.11);
+      color: #F0E6C8;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .resource-link:hover {
+      background: rgba(184, 164, 114, 0.22);
+      border-color: rgba(228, 216, 184, 0.65);
+    }
+    .step-nav { display: flex; gap: 6px; margin: 8px 0 10px; }
+    .step-nav button {
+      flex: 1;
+      font-size: 11.5px;
+      padding: 6px 8px;
+      border: 1px solid rgba(201, 191, 169, 0.28);
+      border-radius: 5px;
+      background: rgba(26, 33, 49, 0.92);
+      color: #EFEAD9;
+      cursor: pointer;
+    }
+    .step-nav button:hover { background: rgba(44, 55, 78, 0.95); }
+    .kv { margin: 5px 0; color: #CFCBC0; }
+    .kv strong { color: #EAE5D8; font-weight: 600; }
+    .hint { font-size: 11px; color: #969186; margin: 4px 0 8px; }
+    ul.edges, ol.path { list-style: none; padding: 0; margin: 0; }
+    ul.edges li, ol.path li {
+      margin: 4px 0;
+      padding: 6px 8px;
+      background: rgba(24, 30, 44, 0.78);
+      border: 1px solid rgba(201, 191, 169, 0.14);
+      border-radius: 5px;
+      cursor: pointer;
+      color: #E7E3D9;
+    }
+    ul.edges li:hover, ol.path li:hover {
+      background: rgba(42, 52, 74, 0.9);
+      border-color: rgba(201, 191, 169, 0.34);
+    }
+    .num {
+      display: inline-block;
+      min-width: 19px;
+      height: 19px;
+      line-height: 19px;
+      text-align: center;
+      margin-right: 6px;
+      border-radius: 999px;
+      background: #E4D8B8;
+      color: #1F1B12;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .sub { display: block; margin-left: 25px; font-size: 11px; color: #A6A094; }
+    .rel {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: #9E998E;
+      display: block;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .legend-item {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+    }
+    @media (max-width: 820px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto 56vh 1fr; }
+      header { flex-wrap: wrap; padding: 8px 10px; }
+      aside { border-left: none; border-top: 1px solid rgba(201, 191, 169, 0.16); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Vedas &amp; Upanishads</h1>
+    <input id="search" type="search" placeholder="Search node, concept, sage..." />
+    <select id="typeFilter">
+      <option value="ALL">All types</option>
+    </select>
+    <button id="togglePath" type="button">Reading path (1–12)</button>
+    <button id="toggleCore" type="button">Core view</button>
+    <button id="unpinBtn" type="button">Unpin all</button>
+    <button id="resetBtn" type="button">Reset layout</button>
+    <button id="fitBtn" type="button">Fit</button>
+  </header>
+
+  <div id="stageWrap">
+    <canvas id="stage"></canvas>
+  </div>
+  <aside id="inspector"></aside>
+
+  <script>
+    (function () {
+      const UPANISHAD_ENTRIES = {
+        isha: 'IshopaniShat',
+        kena: 'Kena Upanishad',
+        katha: 'Katha Upanishad',
+        prashna: 'Prashna Upanishad',
+        mundaka: 'Mundaka Upanishad',
+        mandukya: 'Mandukya Upanishad',
+        taittiriya: 'Taitiriya Upanishad',
+        aitareya: 'Aitareya Upanishad',
+        chandogya: 'ChAndogyopaniShad',
+        brihadaranyaka: 'Brihadaranyaka Upanishad',
+        kaushitaki: 'Kaushitakibrahmana Upanishad',
+        shvetashvatara: 'Shvetashvatara Upanishad',
+        maitri: 'Maitri (Maitrayani) Upanishad'
+      };
+
+      const UPANISHAD_RELATED = new Set([
+        'Mahavakya',
+        'Figure',
+        'Dialogue',
+        'Metaphor',
+        'Model',
+        'ModelElement',
+        'Concept',
+        'School'
+      ]);
+
+      function buildNodeLinks(node) {
+        const links = new Array();
+
+        if (node.type === 'Upanishad') {
+          const entry = UPANISHAD_ENTRIES[node.id] || (node.label + ' Upanishad');
+          links.push({
+            label: entry + ' — Sanskrit Documents (upaniShat)',
+            url: 'https://sanskritdocuments.org/upanishat/'
+          });
+          links.push({
+            label: 'Search "' + node.label + ' Upanishad" — Wisdom Library',
+            url: 'https://wisdomlib.org' + encodeURIComponent(node.label + ' Upanishad')
+          });
+        } else if (UPANISHAD_RELATED.has(node.type)) {
+          links.push({
+            label: 'Sanskrit Documents — upaniShat Index',
+            url: 'https://sanskritdocuments.org/upanishat/'
+          });
+          links.push({
+            label: 'Search "' + node.label + '" — Wisdom Library',
+            url: 'https://wisdomlib.org' + encodeURIComponent(node.label)
+          });
+        } else {
+          links.push({
+            label: 'Sanskrit Documents — veda Index',
+            url: 'https://sanskritdocuments.org/veda/'
+          });
+          links.push({
+            label: 'Vedic Heritage Portal (IGNCA)',
+            url: 'https://vedicheritage.gov.in'
+          });
+        }
+
+        return links;
+      }
+
+      const PALETTE = {
+        Canon:        { bg: '#C9BFA9', bd: '#8A7F68', tx: '#1E1B16', r: 34 },
+        Veda:         { bg: '#D9C4B0', bd: '#9C7E63', tx: '#221A14', r: 30 },
+        VedaBranch:   { bg: '#E3D3C3', bd: '#A88D74', tx: '#221A14', r: 26 },
+        Upanishad:    { bg: '#C2D1C8', bd: '#6F877A', tx: '#16201B', r: 28 },
+        Mahavakya:    { bg: '#E4D8B8', bd: '#A69363', tx: '#231E12', r: 25 },
+        Concept:      { bg: '#C4CED8', bd: '#6D7E8F', tx: '#161C22', r: 24 },
+        School:       { bg: '#CFC6D4', bd: '#7D7085', tx: '#1D1821', r: 26 },
+        Figure:       { bg: '#DFCFCB', bd: '#9C8079', tx: '#241917', r: 21 },
+        Dialogue:     { bg: '#E6DDD9', bd: '#A6948D', tx: '#241D1B', r: 22 },
+        Metaphor:     { bg: '#D5D9C5', bd: '#878E6F', tx: '#1C2015', r: 22 },
+        Model:        { bg: '#C5D4D6', bd: '#6F888C', tx: '#151E20', r: 23 },
+        ModelElement: { bg: '#DCE5E6', bd: '#8CA1A4', tx: '#1A2223', r: 19 },
+        Priest:       { bg: '#E6DFD5', bd: '#A69A8A', tx: '#24201B', r: 19 },
+        Upaveda:      { bg: '#DDD6C7', bd: '#998F7A', tx: '#221E17', r: 20 },
+        Shakha:       { bg: '#E2E0DC', bd: '#A19E97', tx: '#242321', r: 18 },
+        TextLayer:    { bg: '#DAD3C8', bd: '#948B7E', tx: '#211D19', r: 20 },
+        Vedanga:      { bg: '#D6D8DC', bd: '#8B9099', tx: '#1B1D21', r: 19 }
+      };
+
+      const EDGE_COLORS = {
+        CONTAINS_UPANISHAD: '#8CA697',
+        TEACHES_MAHAVAKYA: '#B8A472',
+        IDENTIFIED_WITH: '#8398AD',
+        INTERPRETS: '#9687A0'
+      };
+
+      const TYPE_DEFAULTS = {
+        Shakha: 'A regional school of oral transmission preserving one branch of a Veda with distinct recitation accents or verse ordering.',
+        Priest: 'One of four specialist roles in a Vedic rite, each drawing on a dedicated Veda.',
+        Upaveda: 'An applied traditional discipline paired with one of the four Vedas.',
+        TextLayer: 'A companion prose or verse text bridging Vedic ritual practice and philosophical reflection.',
+        Vedanga: 'One of six auxiliary disciplines preserving exact pronunciation, grammar, meter, and timing of Vedic texts.'
+      };
+
+      const TYPE_SOURCES = {
+        Canon: ['sktVeda', 'heritage'],
+        Veda: ['sktVeda', 'fourEn', 'hinduBk'],
+        VedaBranch: ['sktVeda', 'yvWeb'],
+        Upanishad: ['sktVeda', 'heritage'],
+        Mahavakya: ['sktVeda', 'heritage'],
+        Concept: ['heritage', 'sktVeda'],
+        School: ['sktVeda', 'heritage'],
+        Figure: ['sktVeda', 'heritage'],
+        Dialogue: ['sktVeda', 'fourEn'],
+        Metaphor: ['sktVeda', 'fourEn'],
+Model: ['sktVeda', 'heritage'],
+ModelElement: ['sktVeda', 'heritage'],
+Priest: ['heritage', 'audio'],
+Upaveda: ['sktVeda', 'heritage'],
+Shakha: ['heritage', 'accents'],
+TextLayer: ['sktVeda', 'yvWeb'],
+Vedanga: ['accents', 'sktVeda']
+};
+const SECONDARY_TYPES = new Set(['Shakha', 'Priest', 'Upaveda', 'TextLayer', 'Vedanga']);
+const NODES = [
+{ id: 'sruti', label: 'Śruti', type: 'Canon', seq: 1, estTime: '10 min overview', refs: ['sktVeda', 'heritage'],
+desc: 'Start here for the full map. Śruti ("that which is heard") is the revealed canon of four Vedas, each moving from hymns and rituals (Saṃhitā and Brāhmaṇa) to forest contemplation (Āraṇyaka) and philosophical inquiry (Upaniṣad).' },
+{ id: 'smrti', label: 'Smṛti', type: 'Canon', refs: ['sktVeda'],
+desc: 'Smṛti ("that which is remembered") covers human-authored supporting traditions—including the Vedāṅgas, epics, and Bhagavad Gītā—that explain and apply Śruti.' },
+{ id: 'prasthanatrayi', label: 'Prasthānatrayī', type: 'Canon', refs: ['sktVeda', 'heritage'],
+desc: 'The three foundational pillars every major Vedānta teacher comments on: the Principal Upanishads, the Brahma Sūtras, and the Bhagavad Gītā.' },
+{ id: 'brahma_sutras', label: 'Brahma Sūtras', type: 'TextLayer', category: 'Nyāya-prasthāna',
+desc: 'Compact aphorisms attributed to Bādarāyaṇa organizing the teachings of the Upanishads into one structured argument.' },
+{ id: 'bhagavad_gita', label: 'Bhagavad Gītā', type: 'TextLayer', category: 'Smṛti-prasthāna',
+desc: 'A 700-verse dialogue inside the Mahābhārata distilling Upanishadic ideas into paths of action (karma), devotion (bhakti), and insight (jñāna).' },
+{ id: 'rigveda', label: 'Ṛgveda', type: 'Veda', seq: 2, estTime: '15 min sampling', refs: ['rvText', 'rvWeb', 'fourEn'],
+desc: 'Read selected hymns second (such as Nāsadīya Sūkta, 10.129). Composed across 1,028 hymns and 10 maṇḍalas, it is the oldest layer of the canon and sets the poetic vocabulary later thinkers reinterpret.' },
+{ id: 'samaveda', label: 'Sāmaveda', type: 'Veda', refs: ['svWeb', 'audio', 'fourEn'],
+desc: 'Reorders verses drawn largely from the Ṛgveda into melodic chants sung during rites, feeding directly into the Chāndogya and Kena Upanishads.' },
+{ id: 'yajurveda', label: 'Yajurveda', type: 'Veda', refs: ['yvWeb', 'audio', 'fourEn'],
+desc: 'Provides spoken prose and verse formulas used during ritual actions, split into Śukla (White) and Kṛṣṇa (Black) recension families.' },
+{ id: 'shukla_yajurveda', label: 'Śukla Yajurveda', type: 'VedaBranch', refs: ['sktVeda', 'audio'],
+desc: 'Called "White" (clear) because ritual formulas sit cleanly in the Saṃhitā while explanations live separately in the Śatapatha Brāhmaṇa.' },
+{ id: 'krishna_yajurveda', label: 'Kṛṣṇa Yajurveda', type: 'VedaBranch', refs: ['yvWeb', 'audio'],
+desc: 'Called "Black" (intermixed) because explanatory prose commentary is woven right alongside the ritual mantras.' },
+{ id: 'atharvaveda', label: 'Atharvaveda', type: 'Veda', refs: ['sktVeda', 'hinduBk', 'fourEn'],
+desc: 'Preserves household rites, healing hymns, and early philosophical poems on time, breath (prāṇa), and cosmic order.' },
+{ id: 'hotr', label: 'Hotṛ', type: 'Priest', role: 'Reciter of hymns' },
+{ id: 'udgatr', label: 'Udgātṛ', type: 'Priest', role: 'Chanter of melodies' },
+{ id: 'adhvaryu', label: 'Adhvaryu', type: 'Priest', role: 'Ritual operator' },
+{ id: 'brahman_priest', label: 'Brahman', type: 'Priest', role: 'Silent ritual overseer' },
+{ id: 'ayurveda', label: 'Āyurveda', type: 'Upaveda', domain: 'Medicine & longevity' },
+{ id: 'gandharvaveda', label: 'Gāndharvaveda', type: 'Upaveda', domain: 'Music, chant & performing arts' },
+{ id: 'dhanurveda', label: 'Dhanurveda', type: 'Upaveda', domain: 'Archery & statecraft' },
+{ id: 'arthashastra_sthapatya', label: 'Arthaśāstra', type: 'Upaveda', domain: 'Governance & architecture' },
+{ id: 'shakala', label: 'Śākala', type: 'Shakha' },
+{ id: 'bashkala', label: 'Bāṣkala', type: 'Shakha' },
+{ id: 'kauthuma', label: 'Kauthuma', type: 'Shakha', refs: ['svWeb', 'sktVeda'] },
+{ id: 'ranayaniya', label: 'Rāṇāyanīya', type: 'Shakha' },
+{ id: 'jaiminiya', label: 'Jaiminīya', type: 'Shakha' },
+{ id: 'vajasaneyi_madhyandina', label: 'Vājasaneyi', type: 'Shakha' },
+{ id: 'kanva', label: 'Kāṇva', type: 'Shakha' },
+{ id: 'taittiriya_shakha', label: 'Taittirīya', type: 'Shakha', refs: ['yvWeb', 'sktVeda'] },
+{ id: 'katha_shakha', label: 'Kaṭha', type: 'Shakha' },
+{ id: 'maitrayani_shakha', label: 'Maitrāyaṇī', type: 'Shakha' },
+{ id: 'kapishthala', label: 'Kapiṣṭhala', type: 'Shakha' },
+{ id: 'shaunaka', label: 'Śaunaka', type: 'Shakha' },
+{ id: 'paippalada', label: 'Paippalāda', type: 'Shakha' },
+{ id: 'aitareya_brahmana', label: 'Aitareya Brāhmaṇa', type: 'TextLayer', category: 'Brāhmaṇa' },
+{ id: 'kaushitaki_brahmana', label: 'Kauṣītaki Brāhmaṇa', type: 'TextLayer', category: 'Brāhmaṇa' },
+{ id: 'pancavimsa_brahmana', label: 'Pañcaviṃśa Brāhmaṇa', type: 'TextLayer', category: 'Brāhmaṇa' },
+{ id: 'jaiminiya_brahmana', label: 'Jaiminīya Brāhmaṇa', type: 'TextLayer', category: 'Brāhmaṇa' },
+{ id: 'shatapatha_brahmana', label: 'Śatapatha Brāhmaṇa', type: 'TextLayer', category: 'Brāhmaṇa' },
+{ id: 'gopatha_brahmana', label: 'Gopatha Brāhmaṇa', type: 'TextLayer', category: 'Brāhmaṇa' },
+{ id: 'shiksha', label: 'Śikṣā', type: 'Vedanga', domain: 'Phonetics & exact sound production' },
+{ id: 'chandas', label: 'Chandas', type: 'Vedanga', domain: 'Poetic meter' },
+{ id: 'vyakarana', label: 'Vyākaraṇa', type: 'Vedanga', domain: 'Sanskrit grammar' },
+{ id: 'nirukta', label: 'Nirukta', type: 'Vedanga', domain: 'Etymology & word roots' },
+{ id: 'kalpa', label: 'Kalpa', type: 'Vedanga', domain: 'Ritual & domestic procedure' },
+{ id: 'jyotisha', label: 'Jyotiṣa', type: 'Vedanga', domain: 'Astronomy & ritual calendar' },
+{ id: 'isha', label: 'Īśā', type: 'Upanishad', seq: 3, estTime: '10 min read', shankaraCore: true, axis: 'balanced',
+desc: 'An ideal first full Upanishad (18 verses). Placed inside the Vājasaneyi Saṃhitā, it explores acting in the world without clinging by seeing everything as pervaded by one presence.' },
+{ id: 'kena', label: 'Kena', type: 'Upanishad', seq: 4, estTime: '15 min read', shankaraCore: true, axis: 'balanced',
+desc: 'Opens with "By whom (kena) is the mind directed to think?"—showing awareness is not another object seen by the eye, but what makes seeing and thinking possible.' },
+{ id: 'mandukya', label: 'Māṇḍūkya', type: 'Upanishad', seq: 5, estTime: '10 min read', shankaraCore: true, axis: 'niṣ-prapañca (acosmic)',
+desc: 'Shortest Principal Upanishad (12 verses) and clearest conceptual map in the canon: aligns A-U-M plus silence with waking, dreaming, deep sleep, and Turīya.' },
+{ id: 'katha', label: 'Kaṭha', type: 'Upanishad', seq: 6, estTime: '30 min read', shankaraCore: true, axis: 'balanced',
+desc: 'Young Naciketas confronts Death (Yama), declines wealth and long life, and receives the chariot allegory and the choice between the good (śreyas) and the pleasant (preyas).' },
+{ id: 'mundaka', label: 'Muṇḍaka', type: 'Upanishad', seq: 7, estTime: '25 min read', shankaraCore: true, axis: 'balanced',
+desc: 'Separates lower knowledge (memorizing texts and rites) from higher knowledge (direct insight into the imperishable), using the two birds, spider and web, and bow and arrow.' },
+{ id: 'taittiriya', label: 'Taittirīya', type: 'Upanishad', seq: 8, estTime: '30 min read', shankaraCore: true, axis: 'sa-prapañca (cosmological)', refs: ['yvWeb', 'sktVeda'],
+desc: 'Pairs an ethical charge ("speak truth, follow dharma") with the five-sheath (Pañca Kośa) inquiry peeling inward from body to bliss.' },
+{ id: 'aitareya', label: 'Aitareya', type: 'Upanishad', seq: 9, estTime: '20 min read', shankaraCore: true, axis: 'balanced',
+desc: 'Traces cosmic creation out of one conscious Self and culminates in Prajñānam Brahma ("Consciousness is Brahman").' },
+{ id: 'chandogya', label: 'Chāndogya', type: 'Upanishad', seq: 10, estTime: '60+ min read', shankaraCore: true, axis: 'sa-prapañca (cosmological)',
+desc: 'One of the two longest and oldest prose Upanishads. Features Uddālaka Āruṇi teaching Śvetaketu with clay, salt water, and a banyan seed, repeating Tat Tvam Asi nine times.' },
+{ id: 'brihadaranyaka', label: 'Bṛhadāraṇyaka', type: 'Upanishad', seq: 11, estTime: '60+ min read', shankaraCore: true, axis: 'niṣ-prapañca (acosmic)',
+desc: 'The largest philosophical Upanishad. Features Yājñavalkya debating Gārgī and teaching Maitreyī, the Neti, Neti ("not this, not this") method, and Ahaṃ Brahmāsmi.' },
+{ id: 'kaushitaki', label: 'Kauṣītaki', type: 'Upanishad', shankaraCore: false, axis: 'balanced',
+desc: 'Explores post-mortem paths (path of the gods vs. ancestors) and identifies vital breath (prāṇa) with conscious awareness.' },
+{ id: 'shvetashvatara', label: 'Śvetāśvatara', type: 'Upanishad', shankaraCore: false, axis: 'theistic bridge',
+desc: 'Bridges impersonal Upanishadic inquiry with personal devotion (bhakti) and early Sāṅkhya-Yoga ideas.' },
+{ id: 'maitri', label: 'Maitrī', type: 'Upanishad', shankaraCore: false, axis: 'yogic',
+desc: 'Reflects on transience through King Bṛhadratha and lays out a six-limbed meditative yoga path.' },
+{ id: 'prashna', label: 'Praśna', type: 'Upanishad', shankaraCore: true, axis: 'balanced',
+desc: 'Structured as six formal questions (praśnas) brought by seekers to Sage Pippalāda on life, senses, dreams, and Oṃ.' },
+{ id: 'prajnanam_brahma', label: 'Prajñānam Brahma', type: 'Mahavakya', translation: 'Consciousness is Brahman',
+desc: 'From Aitareya Upaniṣad (Ṛgveda): awareness itself is the ground of reality.' },
+{ id: 'tat_tvam_asi', label: 'Tat Tvam Asi', type: 'Mahavakya', translation: 'Thou art That',
+desc: 'From Chāndogya Upaniṣad (Sāmaveda): links the subtle essence of the universe ("That") to the listener ("Thou").' },
+{ id: 'aham_brahmasmi', label: 'Ahaṃ Brahmāsmi', type: 'Mahavakya', translation: 'I am Brahman',
+desc: 'From Bṛhadāraṇyaka Upaniṣad (Śukla Yajurveda): first-person recognition that the innermost witness shares the nature of Brahman.' },
+{ id: 'ayam_atma_brahma', label: 'Ayam Ātmā Brahma', type: 'Mahavakya', translation: 'This Self is Brahman',
+desc: 'From Māṇḍūkya Upaniṣad (Atharvaveda): points to the witnessing presence across waking, dreaming, and deep sleep.' },
+{ id: 'yajnavalkya', label: 'Yājñavalkya', type: 'Figure', role: 'Sage',
+desc: 'Leading philosopher of the Bṛhadāraṇyaka Upaniṣad, known for Neti, Neti analysis and debates in Janaka’s court.' },
+{ id: 'maitreyi', label: 'Maitreyī', type: 'Figure', role: 'Philosopher',
+desc: 'Declines property when Yājñavalkya prepares to renounce, asking instead for what leads to immortality.' },
+{ id: 'gargi', label: 'Gārgī Vācaknavī', type: 'Figure', role: 'Philosopher',
+desc: 'Challenges Yājñavalkya with nested questions on what supports each layer of the cosmos.' },
+{ id: 'janaka', label: 'King Janaka', type: 'Figure', role: 'Patron / Royal Sage',
+desc: 'Ruler of Videha who hosts philosophical debates and models active responsibility paired with inner detachment.' },
+{ id: 'uddalaka', label: 'Uddālaka Āruṇi', type: 'Figure', role: 'Sage',
+desc: 'Uses everyday experiments—clay, salt dissolved in water, and a split banyan seed—to teach non-dual essence.' },
+{ id: 'shvetaketu', label: 'Śvetaketu', type: 'Figure', role: 'Seeker',
+desc: 'Returns proud after 12 years of memorization and learns that recitation differs from knowing what underlies everything.' },
+{ id: 'satyakama', label: 'Satyakāma Jābāla', type: 'Figure', role: 'Seeker',
+desc: 'Admits plainly that his mother does not know his father’s lineage; honesty proves his readiness to learn.' },
+{ id: 'haridrumata', label: 'Hāridrumata', type: 'Figure', role: 'Sage',
+desc: 'Teacher who accepts Satyakāma immediately because only a truthful seeker refuses to invent a pedigree.' },
+{ id: 'naciketas', label: 'Naciketas', type: 'Figure', role: 'Young Seeker',
+desc: 'Waits three nights at Death’s door and declines worldly gifts on his third boon to ask what endures beyond death.' },
+{ id: 'yama', label: 'Yama', type: 'Figure', role: 'Lord of Death / Teacher',
+desc: 'Tests Naciketas before revealing the chariot allegory and the deathless Self.' },
+{ id: 'pippalada', label: 'Pippalāda', type: 'Figure', role: 'Sage',
+desc: 'Invites six visiting seekers to live quietly for a year before answering their questions on life, sleep, and Oṃ.' },
+{ id: 'brihadratha', label: 'Bṛhadratha', type: 'Figure', role: 'Royal Seeker',
+desc: 'A king who steps down out of disillusionment with passing pleasures and asks how to overcome restlessness.' },
+{ id: 'dlg_maitreyi', label: 'Maitreyī Dialogue', type: 'Dialogue',
+desc: 'Establishes that wealth cannot buy immortality and that all worldly affection rests on the Self within.' },
+{ id: 'dlg_gargi', label: 'Gārgī Debate', type: 'Dialogue',
+desc: 'Marks the limit of endless "what lies behind that?" questioning when pointing toward the unconditioned ground.' },
+{ id: 'dlg_shvetaketu', label: 'Śvetaketu Dialogue', type: 'Dialogue',
+desc: 'Turns book learning into direct observation through clay, rivers, honey, salt water, and a banyan seed.' },
+{ id: 'dlg_satyakama', label: 'Satyakāma Story', type: 'Dialogue',
+desc: 'Defines readiness for philosophical study by honesty rather than social pedigree.' },
+{ id: 'dlg_naciketas', label: 'Naciketas & Yama', type: 'Dialogue',
+desc: 'Frames inquiry as a choice between short-term pleasure (preyas) and lasting good (śreyas).' },
+{ id: 'dlg_pippalada', label: 'Six Seekers', type: 'Dialogue',
+desc: 'A graded Q&A progressing from outer biological life (prāṇa) inward to Oṃ and pure awareness.' },
+{ id: 'dlg_brihadratha', label: 'Bṛhadratha Inquiry', type: 'Dialogue',
+desc: 'Opens the Maitrī Upaniṣad with a diagnosis of impermanence before introducing meditation.' },
+{ id: 'meta_chariot', label: 'Chariot Allegory', type: 'Metaphor',
+desc: 'Ātman is the passenger, the body is the chariot, buddhi (discernment) is the driver, manas (mind) is the reins, the senses are the horses, and sense objects are the roads.' },
+{ id: 'meta_two_birds', label: 'Two Birds', type: 'Metaphor',
+desc: 'Two birds sit on one tree: one eats sweet and bitter fruit (ego caught in karma), while the other watches calmly without eating (witness Ātman).' },
+{ id: 'meta_clay_pots', label: 'Clay & Pots', type: 'Metaphor',
+desc: 'Pots, bowls, and jars carry different names and shapes, yet knowing clay lets you know them all at once.' },
+{ id: 'meta_salt_water', label: 'Salt in Water', type: 'Metaphor',
+desc: 'Dissolved salt disappears from sight yet tastes present in every drop—illustrating an unseen pervasive reality.' },
+{ id: 'meta_banyan_seed', label: 'Banyan Seed', type: 'Metaphor',
+desc: 'Splitting a tiny fig seed reveals nothing visible inside, yet that subtle core gives rise to a massive tree.' },
+{ id: 'meta_spider_web', label: 'Spider & Web', type: 'Metaphor',
+desc: 'Brahman projects and draws back the universe from itself, like a spider spinning and reeling in its thread.' },
+{ id: 'meta_bow_arrow', label: 'Bow & Arrow', type: 'Metaphor',
+desc: 'Oṃ is the bow, the individual self is the arrow sharpened by focus, and Brahman is the target.' },
+{ id: 'panca_kosa', label: 'Pañca Kośa', type: 'Model',
+desc: 'Peels experience into five nested sheaths from outer body to inner bliss so temporary layers are not mistaken for the witness.' },
+{ id: 'four_states', label: 'Four States', type: 'Model',
+desc: 'Compares waking, dreaming, and deep sleep to isolate Turīya—the steady background across all three transitions.' },
+{ id: 'annamaya', label: 'Annamaya', type: 'ModelElement', order: 1, desc: 'Outermost sheath sustained by food (the physical body).' },
+{ id: 'pranamaya', label: 'Prāṇamaya', type: 'ModelElement', order: 2, desc: 'Second sheath: vital breath and physiological energy.' },
+{ id: 'manomaya', label: 'Manomaya', type: 'ModelElement', order: 3, desc: 'Third sheath: sensory mind processing perception and emotion.' },
+{ id: 'vijnanamaya', label: 'Vijñānamaya', type: 'ModelElement', order: 4, desc: 'Fourth sheath: reflective intellect capable of judgment and inquiry.' },
+{ id: 'anandamaya', label: 'Ānandamaya', type: 'ModelElement', order: 5, desc: 'Fifth sheath: subtle bliss experienced when mental agitation quiets.' },
+{ id: 'jagrat', label: 'Jāgrat (A)', type: 'ModelElement', order: 1, desc: 'Waking state (Vaiśvānara): outward-turned awareness engaging physical objects.' },
+{ id: 'svapna', label: 'Svapna (U)', type: 'ModelElement', order: 2, desc: 'Dreaming state (Taijasa): inward awareness constructing private mental worlds.' },
+{ id: 'sushupti', label: 'Suṣupti (M)', type: 'ModelElement', order: 3, desc: 'Deep dreamless sleep (Prājña): unified rest without separate objects.' },
+{ id: 'turiya', label: 'Turīya', type: 'ModelElement', order: 4, desc: 'Literally "the fourth" (silence after Oṃ): witnessing ground underlying all three states.' },
+{ id: 'brahman', label: 'Brahman', type: 'Concept', desc: 'Ultimate, unchanging reality out of which the cosmos arises, persists, and resolves.' },
+{ id: 'atman', label: 'Ātman', type: 'Concept', desc: 'Innermost witnessing self—distinct from changing body, breath, thoughts, and social roles.' },
+{ id: 'samsara', label: 'Saṃsāra', type: 'Concept', desc: 'Repeating cycle of action, result, death, and rebirth.' },
+{ id: 'karma', label: 'Karma', type: 'Concept', desc: 'Intentional action and the habits and outcomes it leaves behind.' },
+{ id: 'avidya', label: 'Avidyā', type: 'Concept', desc: 'Misperception: identifying the witnessing Self with passing objects and roles.' },
+{ id: 'vidya', label: 'Vidyā / Jñāna', type: 'Concept', desc: 'Direct liberating insight (beyond memorization) that dissolves avidyā.' },
+{ id: 'moksha', label: 'Mokṣa', type: 'Concept', desc: 'Freedom from compulsive rebirth and anxiety through recognizing one’s true nature.' },
+{ id: 'om', label: 'Oṃ', type: 'Concept', desc: 'Sound symbol uniting Vedic chanting with the analysis of waking, dreaming, deep sleep, and silence.' },
+{ id: 'neti_neti', label: 'Neti, Neti', type: 'Concept', desc: 'Negative reasoning ("not this, not this"): anything observed as an object cannot be the ultimate subject.' },
+{ id: 'advaita', label: 'Advaita', type: 'School', seq: 12, estTime: '15 min compare', founder: 'Ādi Śaṅkara',
+desc: 'Compare last to see how Advaita (strict non-dualism), Viśiṣṭādvaita (qualified non-dualism), and Dvaita (dualism) interpret the exact same Upanishadic verses.' },
+{ id: 'vishishtadvaita', label: 'Viśiṣṭādvaita', type: 'School', founder: 'Rāmānuja',
+desc: 'Qualified non-dualism: individual souls and matter are real and form the inseparable "body" of one personal Brahman (Nārāyaṇa).' },
+{ id: 'dvaita', label: 'Dvaita', type: 'School', founder: 'Madhva',
+desc: 'Dualism: God (Viṣṇu), individual souls, and matter remain eternally distinct; Tat Tvam Asi expresses dependence and likeness.' }
+];
+const EDGES = [
+['prasthanatrayi', 'INCLUDES', 'brahma_sutras'],
+['prasthanatrayi', 'INCLUDES', 'bhagavad_gita'],
+['smrti', 'INCLUDES', 'bhagavad_gita'],
+['sruti', 'INCLUDES', 'rigveda'],
+['sruti', 'INCLUDES', 'samaveda'],
+['sruti', 'INCLUDES', 'yajurveda'],
+['sruti', 'INCLUDES', 'atharvaveda'],
+['yajurveda', 'HAS_BRANCH', 'shukla_yajurveda'],
+['yajurveda', 'HAS_BRANCH', 'krishna_yajurveda'],
+['rigveda', 'RECITED_BY', 'hotr'],
+['samaveda', 'RECITED_BY', 'udgatr'],
+['yajurveda', 'RECITED_BY', 'adhvaryu'],
+['atharvaveda', 'RECITED_BY', 'brahman_priest'],
+['rigveda', 'HAS_UPAVEDA', 'ayurveda'],
+['samaveda', 'HAS_UPAVEDA', 'gandharvaveda'],
+['yajurveda', 'HAS_UPAVEDA', 'dhanurveda'],
+['atharvaveda', 'HAS_UPAVEDA', 'arthashastra_sthapatya'],
+['rigveda', 'HAS_SHAKHA', 'shakala'],
+['rigveda', 'HAS_SHAKHA', 'bashkala'],
+['samaveda', 'HAS_SHAKHA', 'kauthuma'],
+['samaveda', 'HAS_SHAKHA', 'ranayaniya'],
+['samaveda', 'HAS_SHAKHA', 'jaiminiya'],
+['shukla_yajurveda', 'HAS_SHAKHA', 'vajasaneyi_madhyandina'],
+['shukla_yajurveda', 'HAS_SHAKHA', 'kanva'],
+['krishna_yajurveda', 'HAS_SHAKHA', 'taittiriya_shakha'],
+['krishna_yajurveda', 'HAS_SHAKHA', 'katha_shakha'],
+['krishna_yajurveda', 'HAS_SHAKHA', 'maitrayani_shakha'],
+['krishna_yajurveda', 'HAS_SHAKHA', 'kapishthala'],
+['atharvaveda', 'HAS_SHAKHA', 'shaunaka'],
+['atharvaveda', 'HAS_SHAKHA', 'paippalada'],
+['rigveda', 'HAS_LAYER', 'aitareya_brahmana'],
+['rigveda', 'HAS_LAYER', 'kaushitaki_brahmana'],
+['samaveda', 'HAS_LAYER', 'pancavimsa_brahmana'],
+['samaveda', 'HAS_LAYER', 'jaiminiya_brahmana'],
+['shukla_yajurveda', 'HAS_LAYER', 'shatapatha_brahmana'],
+['atharvaveda', 'HAS_LAYER', 'gopatha_brahmana'],
+['smrti', 'INCLUDES', 'shiksha'],
+['smrti', 'INCLUDES', 'chandas'],
+['smrti', 'INCLUDES', 'vyakarana'],
+['smrti', 'INCLUDES', 'nirukta'],
+['smrti', 'INCLUDES', 'kalpa'],
+['smrti', 'INCLUDES', 'jyotisha'],
+['rigveda', 'CONTAINS_UPANISHAD', 'aitareya'],
+['rigveda', 'CONTAINS_UPANISHAD', 'kaushitaki'],
+['samaveda', 'CONTAINS_UPANISHAD', 'chandogya'],
+['samaveda', 'CONTAINS_UPANISHAD', 'kena'],
+['shukla_yajurveda', 'CONTAINS_UPANISHAD', 'brihadaranyaka'],
+['shukla_yajurveda', 'CONTAINS_UPANISHAD', 'isha'],
+['krishna_yajurveda', 'CONTAINS_UPANISHAD', 'taittiriya'],
+['krishna_yajurveda', 'CONTAINS_UPANISHAD', 'katha'],
+['krishna_yajurveda', 'CONTAINS_UPANISHAD', 'shvetashvatara'],
+['krishna_yajurveda', 'CONTAINS_UPANISHAD', 'maitri'],
+['atharvaveda', 'CONTAINS_UPANISHAD', 'mundaka'],
+['atharvaveda', 'CONTAINS_UPANISHAD', 'mandukya'],
+['atharvaveda', 'CONTAINS_UPANISHAD', 'prashna'],
+['aitareya', 'BELONGS_TO_SHAKHA', 'shakala'],
+['chandogya', 'BELONGS_TO_SHAKHA', 'kauthuma'],
+['kena', 'BELONGS_TO_SHAKHA', 'jaiminiya'],
+['brihadaranyaka', 'BELONGS_TO_SHAKHA', 'kanva'],
+['isha', 'BELONGS_TO_SHAKHA', 'vajasaneyi_madhyandina'],
+['taittiriya', 'BELONGS_TO_SHAKHA', 'taittiriya_shakha'],
+['katha', 'BELONGS_TO_SHAKHA', 'katha_shakha'],
+['shvetashvatara', 'BELONGS_TO_SHAKHA', 'taittiriya_shakha'],
+['maitri', 'BELONGS_TO_SHAKHA', 'maitrayani_shakha'],
+['mundaka', 'BELONGS_TO_SHAKHA', 'shaunaka'],
+['mandukya', 'BELONGS_TO_SHAKHA', 'shaunaka'],
+['prashna', 'BELONGS_TO_SHAKHA', 'paippalada'],
+['prasthanatrayi', 'INCLUDES', 'aitareya'],
+['prasthanatrayi', 'INCLUDES', 'kaushitaki'],
+['prasthanatrayi', 'INCLUDES', 'chandogya'],
+['prasthanatrayi', 'INCLUDES', 'kena'],
+['prasthanatrayi', 'INCLUDES', 'brihadaranyaka'],
+['prasthanatrayi', 'INCLUDES', 'isha'],
+['prasthanatrayi', 'INCLUDES', 'taittiriya'],
+['prasthanatrayi', 'INCLUDES', 'katha'],
+['prasthanatrayi', 'INCLUDES', 'shvetashvatara'],
+['prasthanatrayi', 'INCLUDES', 'maitri'],
+['prasthanatrayi', 'INCLUDES', 'mundaka'],
+['prasthanatrayi', 'INCLUDES', 'mandukya'],
+['prasthanatrayi', 'INCLUDES', 'prashna'],
+['aitareya', 'TEACHES_MAHAVAKYA', 'prajnanam_brahma'],
+['chandogya', 'TEACHES_MAHAVAKYA', 'tat_tvam_asi'],
+['brihadaranyaka', 'TEACHES_MAHAVAKYA', 'aham_brahmasmi'],
+['mandukya', 'TEACHES_MAHAVAKYA', 'ayam_atma_brahma'],
+['brihadaranyaka', 'FEATURES_DIALOGUE', 'dlg_maitreyi'],
+['brihadaranyaka', 'FEATURES_DIALOGUE', 'dlg_gargi'],
+['chandogya', 'FEATURES_DIALOGUE', 'dlg_shvetaketu'],
+['chandogya', 'FEATURES_DIALOGUE', 'dlg_satyakama'],
+['katha', 'FEATURES_DIALOGUE', 'dlg_naciketas'],
+['prashna', 'FEATURES_DIALOGUE', 'dlg_pippalada'],
+['maitri', 'FEATURES_DIALOGUE', 'dlg_brihadratha'],
+['yajnavalkya', 'PARTICIPATES_IN', 'dlg_maitreyi'],
+['maitreyi', 'PARTICIPATES_IN', 'dlg_maitreyi'],
+['yajnavalkya', 'PARTICIPATES_IN', 'dlg_gargi'],
+['gargi', 'PARTICIPATES_IN', 'dlg_gargi'],
+['janaka', 'PARTICIPATES_IN', 'dlg_gargi'],
+['uddalaka', 'PARTICIPATES_IN', 'dlg_shvetaketu'],
+['shvetaketu', 'PARTICIPATES_IN', 'dlg_shvetaketu'],
+['satyakama', 'PARTICIPATES_IN', 'dlg_satyakama'],
+['haridrumata', 'PARTICIPATES_IN', 'dlg_satyakama'],
+['naciketas', 'PARTICIPATES_IN', 'dlg_naciketas'],
+['yama', 'PARTICIPATES_IN', 'dlg_naciketas'],
+['pippalada', 'PARTICIPATES_IN', 'dlg_pippalada'],
+['brihadratha', 'PARTICIPATES_IN', 'dlg_brihadratha'],
+['katha', 'USES_METAPHOR', 'meta_chariot'],
+['mundaka', 'USES_METAPHOR', 'meta_two_birds'],
+['shvetashvatara', 'USES_METAPHOR', 'meta_two_birds'],
+['chandogya', 'USES_METAPHOR', 'meta_clay_pots'],
+['chandogya', 'USES_METAPHOR', 'meta_salt_water'],
+['chandogya', 'USES_METAPHOR', 'meta_banyan_seed'],
+['mundaka', 'USES_METAPHOR', 'meta_spider_web'],
+['mundaka', 'USES_METAPHOR', 'meta_bow_arrow'],
+['taittiriya', 'DEFINES_MODEL', 'panca_kosa'],
+['mandukya', 'DEFINES_MODEL', 'four_states'],
+['panca_kosa', 'HAS_ELEMENT', 'annamaya'],
+['panca_kosa', 'HAS_ELEMENT', 'pranamaya'],
+['panca_kosa', 'HAS_ELEMENT', 'manomaya'],
+['panca_kosa', 'HAS_ELEMENT', 'vijnanamaya'],
+['panca_kosa', 'HAS_ELEMENT', 'anandamaya'],
+['four_states', 'HAS_ELEMENT', 'jagrat'],
+['four_states', 'HAS_ELEMENT', 'svapna'],
+['four_states', 'HAS_ELEMENT', 'sushupti'],
+['four_states', 'HAS_ELEMENT', 'turiya'],
+['atman', 'IDENTIFIED_WITH', 'brahman'],
+['karma', 'DRIVES', 'samsara'],
+['avidya', 'DRIVES', 'samsara'],
+['vidya', 'REMOVES', 'avidya'],
+['vidya', 'LEADS_TO', 'moksha'],
+['brihadaranyaka', 'TEACHES_METHOD', 'neti_neti'],
+['om', 'MAPS_TO_UPANISHAD', 'mandukya'],
+['om', 'MAPS_TO_UPANISHAD', 'chandogya'],
+['advaita', 'INTERPRETS', 'prasthanatrayi'],
+['vishishtadvaita', 'INTERPRETS', 'prasthanatrayi'],
+['dvaita', 'INTERPRETS', 'prasthanatrayi']
+];
+function seededRand(seed) {
+let s = seed % 2147483647;
+if (s <= 0) s += 2147483646;
+return function () {
+s = (s * 16807) % 2147483647;
+return (s - 1) / 2147483646;
+};
+}
+function shiftColor(hex, delta, alpha) {
+const num = parseInt(hex.replace('#', ''), 16);
+const r = Math.max(0, Math.min(255, ((num >> 16) & 255) + delta));
+const g = Math.max(0, Math.min(255, ((num >> 8) & 255) + delta));
+const b = Math.max(0, Math.min(255, (num & 255) + delta));
+return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+}
+function createMarbleSprite(node, index) {
+const st = PALETTE[node.type] || { bg: '#D8D4CC', bd: '#9E988D', tx: '#222', r: 20 };
+const scale = 3;
+const pad = 12;
+const radius = st.r;
+const size = (radius + pad) * 2;
+const off = document.createElement('canvas');
+off.width = size * scale;
+off.height = size * scale;
+const g = off.getContext('2d');
+g.scale(scale, scale);
+const cx = size / 2;
+const cy = size / 2;
+const rand = seededRand(index * 197 + node.id.length * 31 + 17);
+const halo = g.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius + pad);
+halo.addColorStop(0, shiftColor(st.bg, 22, 0.34));
+halo.addColorStop(0.55, shiftColor(st.bg, 8, 0.12));
+halo.addColorStop(1, shiftColor(st.bg, 0, 0));
+g.fillStyle = halo;
+g.beginPath();
+g.arc(cx, cy, radius + pad, 0, Math.PI * 2);
+g.fill();
+g.save();
+g.beginPath();
+g.arc(cx, cy, radius, 0, Math.PI * 2);
+g.clip();
+const base = g.createRadialGradient(cx - radius * 0.34, cy - radius * 0.36, radius * 0.08, cx, cy, radius * 1.05);
+base.addColorStop(0, shiftColor(st.bg, 44, 1));
+base.addColorStop(0.52, shiftColor(st.bg, 6, 1));
+base.addColorStop(0.86, shiftColor(st.bd, -22, 1));
+base.addColorStop(1, shiftColor(st.bd, -54, 1));
+g.fillStyle = base;
+g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+g.save();
+g.translate(cx, cy);
+g.rotate((rand() - 0.5) * Math.PI);
+for (let v = 0; v < 5; v++) {
+const yOff = (v - 2) * (radius * 0.34) + (rand() - 0.5) * 6;
+g.beginPath();
+g.moveTo(-radius * 1.2, yOff);
+g.bezierCurveTo(
+-radius * 0.4, yOff + (rand() - 0.5) * radius * 0.65,
+radius * 0.4, yOff + (rand() - 0.5) * radius * 0.65,
+radius * 1.2, yOff + (rand() - 0.5) * 10
+);
+g.strokeStyle = v % 2 === 0 ? shiftColor(st.bg, 56, 0.24) : shiftColor(st.bd, -42, 0.22);
+g.lineWidth = 1.6 + rand() * 2.8;
+g.stroke();
+}
+g.restore();
+for (let s = 0; s < 14; s++) {
+const a = rand() * Math.PI * 2;
+const dist = Math.sqrt(rand()) * radius * 0.84;
+g.fillStyle = 'rgba(255, 253, 244, ' + (0.28 + rand() * 0.52).toFixed(2) + ')';
+g.beginPath();
+g.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 0.55 + rand() * 0.75, 0, Math.PI * 2);
+g.fill();
+}
+const spec = g.createRadialGradient(cx - radius * 0.34, cy - radius * 0.36, 0.5, cx - radius * 0.28, cy - radius * 0.3, radius * 0.58);
+spec.addColorStop(0, 'rgba(255, 255, 252, 0.66)');
+spec.addColorStop(0.45, 'rgba(255, 253, 246, 0.2)');
+spec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+g.fillStyle = spec;
+g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+g.restore();
+g.beginPath();
+g.arc(cx, cy, radius, 0, Math.PI * 2);
+g.strokeStyle = shiftColor(st.bg, 26, 0.55);
+g.lineWidth = 0.9;
+g.stroke();
+return { canvas: off, drawSize: size };
+}
+const nodeMap = new Map();
+const neighbors = new Map();
+NODES.forEach(function (n, idx) {
+n.x = 0;
+n.y = 0;
+n.vx = 0;
+n.vy = 0;
+n.visible = true;
+n.pinned = false;
+n.r = (PALETTE[n.type] && PALETTE[n.type].r) || 20;
+n.phase = (idx * 1.37) % (Math.PI * 2);
+if (!n.desc) n.desc = TYPE_DEFAULTS[n.type] || '';
+if (!n.refs) n.refs = TYPE_SOURCES[n.type] || ['sktVeda'];
+n.sprite = createMarbleSprite(n, idx);
+nodeMap.set(n.id, n);
+neighbors.set(n.id, new Set());
+});
+const READING_PATH = NODES
+.filter(function (n) { return typeof n.seq === 'number'; })
+.sort(function (a, b) { return a.seq - b.seq; });
+EDGES.forEach(function (edge) {
+const s = edge.at(0);
+const t = edge.at(2);
+if (neighbors.has(s)) neighbors.get(s).add(t);
+if (neighbors.has(t)) neighbors.get(t).add(s);
+});
+function computeInitialLayout() {
+NODES.forEach(function (n, idx) {
+const angle = (idx / NODES.length) * Math.PI * 2;
+const ring = n.type === 'Canon' ? 110 : n.type === 'Veda' ? 210 : n.type === 'Upanishad' ? 320 : 450;
+n.x = Math.cos(angle) * ring;
+n.y = Math.sin(angle) * ring;
+n.vx = 0;
+n.vy = 0;
+n.pinned = false;
+});
+for (let step = 0; step < 260; step++) {
+for (let i = 0; i < NODES.length; i++) {
+for (let j = i + 1; j < NODES.length; j++) {
+const a = NODES.at(i);
+const b = NODES.at(j);
+const dx = b.x - a.x;
+const dy = b.y - a.y;
+const d2 = dx * dx + dy * dy + 0.01;
+const dist = Math.sqrt(d2);
+const rep = 4400 / d2;
+const fx = (dx / dist) * rep;
+const fy = (dy / dist) * rep;
+a.vx -= fx;
+a.vy -= fy;
+b.vx += fx;
+b.vy += fy;
+}
+}
+for (let e = 0; e < EDGES.length; e++) {
+const edge = EDGES.at(e);
+const a = nodeMap.get(edge.at(0));
+const b = nodeMap.get(edge.at(2));
+if (!a || !b) continue;
+const dx = b.x - a.x;
+const dy = b.y - a.y;
+const dist = Math.sqrt(dx * dx + dy * dy) + 0.01;
+const force = (dist - 104) * 0.035;
+const fx = (dx / dist) * force;
+const fy = (dy / dist) * force;
+a.vx += fx;
+a.vy += fy;
+b.vx -= fx;
+b.vy -= fy;
+}
+for (let i = 0; i < NODES.length; i++) {
+const n = NODES.at(i);
+n.vx = (n.vx - n.x * 0.004) * 0.82;
+n.vy = (n.vy - n.y * 0.004) * 0.82;
+n.x += n.vx;
+n.y += n.vy;
+}
+}
+NODES.forEach(function (n) {
+n.vx = 0;
+n.vy = 0;
+});
+}
+computeInitialLayout();
+const starRand = seededRand(10801);
+const STARS = new Array();
+for (let i = 0; i < 230; i++) {
+STARS.push({
+u: starRand(),
+v: starRand(),
+size: 0.55 + starRand() * 1.45,
+base: 0.28 + starRand() * 0.62,
+speed: 0.0008 + starRand() * 0.0022,
+phase: starRand() * Math.PI * 2,
+tint: i % 9 === 0 ? '236,225,198' : i % 7 === 0 ? '198,214,234' : '235,238,244'
+});
+}
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const inspector = document.getElementById('inspector');
+const typeFilter = document.getElementById('typeFilter');
+Object.keys(PALETTE).forEach(function (t) {
+const opt = document.createElement('option');
+opt.value = t;
+opt.textContent = t;
+typeFilter.appendChild(opt);
+});
+let width = 800;
+let height = 600;
+let cam = { x: 0, y: 0, k: 0.78 };
+let selectedId = null;
+let hoveredId = null;
+let coreOnly = false;
+let pathOnly = false;
+let activeNode = null;
+let simEnergy = 0;
+function resize() {
+const rect = canvas.parentElement.getBoundingClientRect();
+const dpr = window.devicePixelRatio || 1;
+width = Math.max(100, rect.width);
+height = Math.max(100, rect.height);
+canvas.width = width * dpr;
+canvas.height = height * dpr;
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function drawUniverse(now) {
+const bg = ctx.createRadialGradient(width * 0.44, height * 0.42, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.85);
+bg.addColorStop(0, '#121828');
+bg.addColorStop(0.45, '#0A0E19');
+bg.addColorStop(1, '#05070D');
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, width, height);
+const n1 = ctx.createRadialGradient(width * 0.24 + cam.x * 0.04, height * 0.3 + cam.y * 0.04, 10, width * 0.24 + cam.x * 0.04, height * 0.3 + cam.y * 0.04, Math.min(width, height) * 0.46);
+n1.addColorStop(0, 'rgba(130, 148, 137, 0.09)');
+n1.addColorStop(1, 'rgba(130, 148, 137, 0)');
+ctx.fillStyle = n1;
+ctx.fillRect(0, 0, width, height);
+const n2 = ctx.createRadialGradient(width * 0.76 + cam.x * 0.03, height * 0.68 + cam.y * 0.03, 10, width * 0.76 + cam.x * 0.03, height * 0.68 + cam.y * 0.03, Math.min(width, height) * 0.48);
+n2.addColorStop(0, 'rgba(150, 135, 160, 0.09)');
+n2.addColorStop(1, 'rgba(150, 135, 160, 0)');
+ctx.fillStyle = n2;
+ctx.fillRect(0, 0, width, height);
+for (let i = 0; i < STARS.length; i++) {
+const st = STARS.at(i);
+const sx = ((st.u * width + cam.x * 0.05) % width + width) % width;
+const sy = ((st.v * height + cam.y * 0.05) % height + height) % height;
+const alpha = st.base * (0.62 + 0.38 * Math.sin(now * st.speed + st.phase));
+ctx.fillStyle = 'rgba(' + st.tint + ',' + alpha.toFixed(2) + ')';
+ctx.beginPath();
+ctx.arc(sx, sy, st.size, 0, Math.PI * 2);
+ctx.fill();
+}
+}
+function stepPhysics() {
+if (simEnergy <= 0.002 && !activeNode) return;
+for (let i = 0; i < NODES.length; i++) {
+const a = NODES.at(i);
+if (!a.visible) continue;
+for (let j = i + 1; j < NODES.length; j++) {
+const b = NODES.at(j);
+if (!b.visible) continue;
+const dx = b.x - a.x;
+const dy = b.y - a.y;
+const d2 = dx * dx + dy * dy + 1;
+if (d2 > 95000) continue;
+const dist = Math.sqrt(d2);
+const rep = (1850 / d2) * Math.max(simEnergy, 0.25);
+const fx = (dx / dist) * rep;
+const fy = (dy / dist) * rep;
+if (a !== activeNode && !a.pinned) { a.vx -= fx; a.vy -= fy; }
+if (b !== activeNode && !b.pinned) { b.vx += fx; b.vy += fy; }
+}
+}
+for (let i = 0; i < EDGES.length; i++) {
+const edge = EDGES.at(i);
+const a = nodeMap.get(edge.at(0));
+const b = nodeMap.get(edge.at(2));
+if (!a || !b || !a.visible || !b.visible) continue;
+const dx = b.x - a.x;
+const dy = b.y - a.y;
+const dist = Math.sqrt(dx * dx + dy * dy) + 0.01;
+const pull = (dist - 104) * 0.028 * Math.max(simEnergy, 0.35);
+const fx = (dx / dist) * pull;
+const fy = (dy / dist) * pull;
+if (a !== activeNode && !a.pinned) { a.vx += fx; a.vy += fy; }
+if (b !== activeNode && !b.pinned) { b.vx -= fx; b.vy -= fy; }
+}
+for (let i = 0; i < NODES.length; i++) {
+const n = NODES.at(i);
+if (!n.visible || n === activeNode || n.pinned) continue;
+n.vx *= 0.78;
+n.vy *= 0.78;
+n.x += n.vx;
+n.y += n.vy;
+}
+if (!activeNode) simEnergy *= 0.94;
+}
+function renderFrame(now) {
+stepPhysics();
+drawUniverse(now);
+const focusId = hoveredId || selectedId;
+const focusNeighbors = focusId ? neighbors.get(focusId) : null;
+ctx.save();
+ctx.translate(width / 2 + cam.x, height / 2 + cam.y);
+ctx.scale(cam.k, cam.k);
+for (let i = 0; i < EDGES.length; i++) {
+const edge = EDGES.at(i);
+const s = nodeMap.get(edge.at(0));
+const rel = edge.at(1);
+const t = nodeMap.get(edge.at(2));
+if (!s || !t || !s.visible || !t.visible) continue;
+const incident = !focusId || s.id === focusId || t.id === focusId;
+const dx = t.x - s.x;
+const dy = t.y - s.y;
+const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+const ux = dx / dist;
+const uy = dy / dist;
+const ex = t.x - ux * (t.r + 4);
+const ey = t.y - uy * (t.r + 4);
+const color = EDGE_COLORS[rel] || '#8F8B82';
+ctx.globalAlpha = pathOnly ? 0.14 : (incident ? (focusId ? 0.92 : 0.44) : 0.07);
+ctx.beginPath();
+ctx.moveTo(s.x, s.y);
+ctx.lineTo(ex, ey);
+ctx.strokeStyle = color;
+ctx.lineWidth = incident && focusId ? 1.8 : (EDGE_COLORS[rel] ? 1.4 : 0.95);
+ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(ex, ey);
+ctx.lineTo(ex - ux * 6 - uy * 3, ey - uy * 6 + ux * 3);
+ctx.lineTo(ex - ux * 6 + uy * 3, ey - uy * 6 - ux * 3);
+ctx.closePath();
+ctx.fillStyle = color;
+ctx.fill();
+if (!pathOnly && (cam.k > 0.56 || (focusId && incident))) {
+ctx.font = '6.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+ctx.fillStyle = incident && focusId ? '#E5E0D5' : 'rgba(205, 200, 188, 0.72)';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(rel, (s.x + t.x) / 2, (s.y + t.y) / 2 - 4);
+}
+}
+const dashPattern = new Array(5, 4);
+for (let i = 0; i < READING_PATH.length - 1; i++) {
+const a = READING_PATH.at(i);
+const b = READING_PATH.at(i + 1);
+if (!a.visible || !b.visible) continue;
+const dx = b.x - a.x;
+const dy = b.y - a.y;
+const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+const ux = dx / dist;
+const uy = dy / dist;
+const sx = a.x + ux * (a.r + 3);
+const sy = a.y + uy * (a.r + 3);
+const ex = b.x - ux * (b.r + 5);
+const ey = b.y - uy * (b.r + 5);
+ctx.save();
+ctx.globalAlpha = pathOnly ? 0.9 : 0.42;
+ctx.setLineDash(dashPattern);
+ctx.lineDashOffset = -(now * 0.015);
+ctx.strokeStyle = '#E4D8B8';
+ctx.lineWidth = pathOnly ? 2 : 1.25;
+ctx.beginPath();
+ctx.moveTo(sx, sy);
+ctx.lineTo(ex, ey);
+ctx.stroke();
+ctx.restore();
+ctx.save();
+ctx.globalAlpha = pathOnly ? 0.92 : 0.48;
+ctx.beginPath();
+ctx.moveTo(ex, ey);
+ctx.lineTo(ex - ux * 7 - uy * 3.5, ey - uy * 7 + ux * 3.5);
+ctx.lineTo(ex - ux * 7 + uy * 3.5, ey - uy * 7 - ux * 3.5);
+ctx.closePath();
+ctx.fillStyle = '#E4D8B8';
+ctx.fill();
+ctx.restore();
+}
+const pinDash = new Array(4, 3);
+for (let i = 0; i < NODES.length; i++) {
+const n = NODES.at(i);
+if (!n.visible) continue;
+const st = PALETTE[n.type] || { bg: '#D8D4CC', bd: '#9E988D', tx: '#222', r: 20 };
+const isFocus = n.id === focusId;
+const inNeighborhood = pathOnly || !focusId || isFocus || (focusNeighbors && focusNeighbors.has(n.id));
+ctx.globalAlpha = inNeighborhood ? 1 : 0.14;
+const half = n.sprite.drawSize / 2;
+ctx.drawImage(n.sprite.canvas, n.x - half, n.y - half, n.sprite.drawSize, n.sprite.drawSize);
+if (isFocus || n.type === 'Canon' || n.type === 'Mahavakya') {
+const ga = now * 0.0014 + n.phase;
+const gx = n.x + Math.cos(ga) * (n.r * 0.62);
+const gy = n.y + Math.sin(ga * 1.15) * (n.r * 0.45);
+const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.0028 + n.phase));
+ctx.fillStyle = 'rgba(255, 253, 242,' + twinkle.toFixed(2) + ')';
+ctx.beginPath();
+ctx.arc(gx, gy, isFocus ? 1.8 : 1.15, 0, Math.PI * 2);
+ctx.fill();
+}
+if (n.id === selectedId || n.id === hoveredId) {
+ctx.beginPath();
+ctx.arc(n.x, n.y, n.r + 3.2, 0, Math.PI * 2);
+ctx.strokeStyle = 'rgba(244, 236, 214, 0.88)';
+ctx.lineWidth = 1.7;
+ctx.stroke();
+}
+if (n.pinned) {
+ctx.save();
+ctx.setLineDash(pinDash);
+ctx.beginPath();
+ctx.arc(n.x, n.y, n.r + 6.2, 0, Math.PI * 2);
+ctx.strokeStyle = 'rgba(228, 216, 184, 0.72)';
+ctx.lineWidth = 1.15;
+ctx.stroke();
+ctx.restore();
+}
+ctx.fillStyle = st.tx;
+ctx.font = (n.r > 24 ? '600 8.5px ' : '600 7.4px ') + '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+const words = n.label.split(' ');
+if (words.length > 1 && n.label.length > 10) {
+const mid = Math.ceil(words.length / 2);
+ctx.fillText(words.slice(0, mid).join(' '), n.x, n.y - 4.5);
+ctx.fillText(words.slice(mid).join(' '), n.x, n.y + 5.5);
+} else {
+ctx.fillText(n.label, n.x, n.y);
+}
+if (typeof n.seq === 'number') {
+const bx = n.x + n.r * 0.72;
+const by = n.y - n.r * 0.72;
+ctx.beginPath();
+ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+ctx.fillStyle = '#E4D8B8';
+ctx.fill();
+ctx.lineWidth = 1.2;
+ctx.strokeStyle = '#1B1914';
+ctx.stroke();
+ctx.fillStyle = '#1B1914';
+ctx.font = '700 8px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(String(n.seq), bx, by + 0.5);
+}
+}
+ctx.globalAlpha = 1;
+ctx.restore();
+requestAnimationFrame(renderFrame);
+}
+function focusOnNode(node) {
+cam.x = -node.x * cam.k;
+cam.y = -node.y * cam.k;
+selectNode(node);
+}
+function fitView() {
+const vis = NODES.filter(function (n) { return n.visible; });
+if (!vis.length) return;
+let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+vis.forEach(function (n) {
+minX = Math.min(minX, n.x - 54);
+maxX = Math.max(maxX, n.x + 54);
+minY = Math.min(minY, n.y - 54);
+maxY = Math.max(maxY, n.y + 54);
+});
+const kx = width / Math.max(200, maxX - minX);
+const ky = height / Math.max(200, maxY - minY);
+cam.k = Math.min(1.2, Math.max(0.28, Math.min(kx, ky) * 0.9));
+cam.x = -((minX + maxX) / 2) * cam.k;
+cam.y = -((minY + maxY) / 2) * cam.k;
+}
+function selectNode(node) {
+selectedId = node ? node.id : null;
+inspector.innerHTML = '';
+if (!node) {
+const h2 = document.createElement('h2');
+h2.textContent = 'Start here: 1 → 12 guide';
+const p = document.createElement('p');
+p.textContent = 'Follow the numbered orbs from an overview of Śruti to the short Upanishads, key dialogues, major prose texts, and Vedānta schools. Click any orb for notes and primary-text links.';
+inspector.append(h2, p);
+const ol = document.createElement('ol');
+ol.className = 'path';
+READING_PATH.forEach(function (stepNode) {
+const li = document.createElement('li');
+const num = document.createElement('span');
+num.className = 'num';
+num.textContent = String(stepNode.seq);
+const sub = document.createElement('span');
+sub.className = 'sub';
+sub.textContent = stepNode.type + ' · ' + (stepNode.estTime || '');
+li.append(num, document.createTextNode(stepNode.label), sub);
+li.onclick = function () { focusOnNode(stepNode); };
+ol.appendChild(li);
+});
+inspector.appendChild(ol);
+const h3 = document.createElement('h3');
+h3.textContent = 'Orb legend (click to filter)';
+const legend = document.createElement('div');
+legend.className = 'legend';
+Object.entries(PALETTE).forEach(function (pair) {
+const t = pair.at(0);
+const c = pair.at(1);
+const span = document.createElement('span');
+span.className = 'legend-item';
+span.style.background = c.bg;
+span.style.color = c.tx;
+span.textContent = t;
+span.onclick = function () {
+typeFilter.value = typeFilter.value === t ? 'ALL' : t;
+applyFilters();
+};
+legend.appendChild(span);
+});
+inspector.append(h3, legend);
+return;
+}
+const c = PALETTE[node.type] || { bg: '#D8D4CC', tx: '#222' };
+const row = document.createElement('div');
+row.className = 'badge-row';
+const badge = document.createElement('span');
+badge.className = 'badge';
+badge.style.background = c.bg;
+badge.style.color = c.tx;
+badge.textContent = node.type + (node.pinned ? ' · pinned' : '');
+row.appendChild(badge);
+if (typeof node.seq === 'number') {
+const sBadge = document.createElement('span');
+sBadge.className = 'badge step-badge';
+sBadge.textContent = 'Step ' + node.seq + ' of ' + READING_PATH.length + (node.estTime ? ' · ' + node.estTime : '');
+row.appendChild(sBadge);
+}
+const h2 = document.createElement('h2');
+h2.textContent = node.label;
+inspector.append(row, h2);
+if (typeof node.seq === 'number') {
+const nav = document.createElement('div');
+nav.className = 'step-nav';
+const prevNode = READING_PATH.find(function (x) { return x.seq === node.seq - 1; });
+const nextNode = READING_PATH.find(function (x) { return x.seq === node.seq + 1; });
+if (prevNode) {
+const pBtn = document.createElement('button');
+pBtn.type = 'button';
+pBtn.textContent = '← ' + prevNode.seq + '. ' + prevNode.label;
+pBtn.onclick = function () { focusOnNode(prevNode); };
+nav.appendChild(pBtn);
+}
+if (nextNode) {
+const nBtn = document.createElement('button');
+nBtn.type = 'button';
+nBtn.textContent = nextNode.seq + '. ' + nextNode.label + ' →';
+nBtn.onclick = function () { focusOnNode(nextNode); };
+nav.appendChild(nBtn);
+}
+inspector.appendChild(nav);
+}
+if (node.desc) {
+const desc = document.createElement('div');
+desc.className = 'desc';
+desc.textContent = node.desc;
+inspector.appendChild(desc);
+}
+const resHeading = document.createElement('h3');
+resHeading.textContent = 'Read & explore further';
+const resList = document.createElement('div');
+resList.className = 'resource-list';
+buildNodeLinks(node).forEach(function (info) {
+        const a = document.createElement('a');
+        a.className = 'resource-link';
+        a.href = info.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = info.label + ' ↗';
+        resList.appendChild(a);
+      });
+inspector.append(resHeading, resList);
+const hint = document.createElement('div');
+hint.className = 'hint';
+hint.textContent = node.pinned
+? 'Double-click orb to unpin and let it drift.'
+: 'Double-click orb to pin it in place.';
+inspector.appendChild(hint);
+const skip = new Set(['id', 'label', 'type', 'desc', 'refs', 'seq', 'estTime', 'x', 'y', 'vx', 'vy', 'visible', 'pinned', 'r', 'phase', 'sprite']);
+const entries = Object.entries(node).filter(function (pair) { return !skip.has(pair.at(0)); });
+entries.forEach(function (pair) {
+const div = document.createElement('div');
+div.className = 'kv';
+const strong = document.createElement('strong');
+strong.textContent = pair.at(0) + ': ';
+div.append(strong, document.createTextNode(String(pair.at(1))));
+inspector.appendChild(div);
+});
+const rels = new Array();
+EDGES.forEach(function (edge) {
+const s = edge.at(0);
+const rel = edge.at(1);
+const t = edge.at(2);
+if (s === node.id) rels.push({ rel: rel, other: nodeMap.get(t) });
+if (t === node.id) rels.push({ rel: '← ' + rel, other: nodeMap.get(s) });
+});
+const h3 = document.createElement('h3');
+h3.textContent = 'Connections (' + rels.length + ')';
+const ul = document.createElement('ul');
+ul.className = 'edges';
+rels.forEach(function (item) {
+const li = document.createElement('li');
+const span = document.createElement('span');
+span.className = 'rel';
+span.textContent = item.rel;
+li.append(span, document.createTextNode(item.other.label));
+li.onclick = function () { focusOnNode(item.other); };
+ul.appendChild(li);
+});
+inspector.append(h3, ul);
+}
+function applyFilters() {
+const q = document.getElementById('search').value.trim().toLowerCase();
+const t = typeFilter.value;
+NODES.forEach(function (n) {
+const hay = (n.id + ' ' + n.label + ' ' + n.type + ' ' + (n.desc || '') + ' ' + (n.coreQuestion || '') + ' ' + (n.translation || '') + ' ' + (n.role || '') + ' ' + (n.domain || '')).toLowerCase();
+const matchPath = !pathOnly || typeof n.seq === 'number';
+const matchCore = !coreOnly || !SECONDARY_TYPES.has(n.type);
+n.visible = matchPath && matchCore && (!q || hay.indexOf(q) !== -1) && (t === 'ALL' || n.type === t);
+});
+}
+function screenToWorld(clientX, clientY) {
+const rect = canvas.getBoundingClientRect();
+return {
+x: (clientX - rect.left - width / 2 - cam.x) / cam.k,
+y: (clientY - rect.top - height / 2 - cam.y) / cam.k
+};
+}
+function hitTest(clientX, clientY) {
+const wp = screenToWorld(clientX, clientY);
+for (let i = NODES.length - 1; i >= 0; i--) {
+const n = NODES.at(i);
+if (!n.visible) continue;
+const dx = wp.x - n.x;
+const dy = wp.y - n.y;
+if (dx * dx + dy * dy <= n.r * n.r) return n;
+}
+return null;
+}
+let panning = false;
+let moved = false;
+let downX = 0;
+let downY = 0;
+let panStartX = 0;
+let panStartY = 0;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+canvas.addEventListener('pointerdown', function (e) {
+const hit = hitTest(e.clientX, e.clientY);
+moved = false;
+downX = e.clientX;
+downY = e.clientY;
+canvas.setPointerCapture(e.pointerId);
+if (hit) {
+const wp = screenToWorld(e.clientX, e.clientY);
+activeNode = hit;
+activeNode.vx = 0;
+activeNode.vy = 0;
+dragOffsetX = hit.x - wp.x;
+dragOffsetY = hit.y - wp.y;
+simEnergy = Math.max(simEnergy, 0.85);
+canvas.style.cursor = 'grabbing';
+} else {
+panning = true;
+panStartX = e.clientX - cam.x;
+panStartY = e.clientY - cam.y;
+canvas.style.cursor = 'grabbing';
+}
+});
+canvas.addEventListener('pointermove', function (e) {
+if (Math.hypot(e.clientX - downX, e.clientY - downY) > 3) {
+moved = true;
+}
+if (activeNode) {
+const wp = screenToWorld(e.clientX, e.clientY);
+activeNode.x = wp.x + dragOffsetX;
+activeNode.y = wp.y + dragOffsetY;
+activeNode.vx = 0;
+activeNode.vy = 0;
+simEnergy = Math.max(simEnergy, 0.85);
+return;
+}
+if (panning) {
+cam.x = e.clientX - panStartX;
+cam.y = e.clientY - panStartY;
+return;
+}
+const hit = hitTest(e.clientX, e.clientY);
+hoveredId = hit ? hit.id : null;
+canvas.style.cursor = hit ? 'grab' : 'default';
+});
+canvas.addEventListener('pointerleave', function () {
+if (!activeNode) hoveredId = null;
+});
+function endPointer(e) {
+if (!moved) {
+selectNode(activeNode || hitTest(e.clientX, e.clientY));
+}
+activeNode = null;
+panning = false;
+const hit = hitTest(e.clientX, e.clientY);
+hoveredId = hit ? hit.id : null;
+canvas.style.cursor = hit ? 'grab' : 'default';
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('dblclick', function (e) {
+const hit = hitTest(e.clientX, e.clientY);
+if (!hit) return;
+hit.pinned = !hit.pinned;
+hit.vx = 0;
+hit.vy = 0;
+simEnergy = Math.max(simEnergy, 0.6);
+selectNode(hit);
+});
+canvas.addEventListener('wheel', function (e) {
+e.preventDefault();
+const factor = e.deltaY < 0 ? 1.12 : 0.89;
+cam.k = Math.min(2.6, Math.max(0.22, cam.k * factor));
+}, { passive: false });
+document.getElementById('search').addEventListener('input', applyFilters);
+typeFilter.addEventListener('change', applyFilters);
+document.getElementById('togglePath').addEventListener('click', function (e) {
+pathOnly = !pathOnly;
+e.target.classList.toggle('active', pathOnly);
+applyFilters();
+fitView();
+if (pathOnly && READING_PATH.length) {
+selectNode(READING_PATH.at(0));
+} else {
+selectNode(null);
+}
+});
+document.getElementById('toggleCore').addEventListener('click', function (e) {
+coreOnly = !coreOnly;
+e.target.textContent = coreOnly ? 'Show all layers' : 'Core view';
+applyFilters();
+fitView();
+});
+document.getElementById('unpinBtn').addEventListener('click', function () {
+NODES.forEach(function (n) { n.pinned = false; });
+simEnergy = Math.max(simEnergy, 0.85);
+selectNode(selectedId ? nodeMap.get(selectedId) : null);
+});
+document.getElementById('resetBtn').addEventListener('click', function () {
+activeNode = null;
+simEnergy = 0;
+computeInitialLayout();
+fitView();
+selectNode(selectedId ? nodeMap.get(selectedId) : null);
+});
+document.getElementById('fitBtn').addEventListener('click', fitView);
+window.addEventListener('resize', resize);
+resize();
+fitView();
+selectNode(null);
+requestAnimationFrame(renderFrame);
+})();
+
+</script>
+</body>
+</html>
+
