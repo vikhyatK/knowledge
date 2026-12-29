@@ -743,63 +743,190 @@ const t = edge.at(2);
 if (neighbors.has(s)) neighbors.get(s).add(t);
 if (neighbors.has(t)) neighbors.get(t).add(s);
 });
-function computeInitialLayout() {
-NODES.forEach(function (n, idx) {
-const angle = (idx / NODES.length) * Math.PI * 2;
-const ring = n.type === 'Canon' ? 110 : n.type === 'Veda' ? 210 : n.type === 'Upanishad' ? 320 : 450;
-n.x = Math.cos(angle) * ring;
-n.y = Math.sin(angle) * ring;
-n.vx = 0;
-n.vy = 0;
-n.pinned = false;
-});
-for (let step = 0; step < 260; step++) {
-for (let i = 0; i < NODES.length; i++) {
-for (let j = i + 1; j < NODES.length; j++) {
-const a = NODES.at(i);
-const b = NODES.at(j);
-const dx = b.x - a.x;
-const dy = b.y - a.y;
-const d2 = dx * dx + dy * dy + 0.01;
-const dist = Math.sqrt(d2);
-const rep = 4400 / d2;
-const fx = (dx / dist) * rep;
-const fy = (dy / dist) * rep;
-a.vx -= fx;
-a.vy -= fy;
-b.vx += fx;
-b.vy += fy;
-}
-}
-for (let e = 0; e < EDGES.length; e++) {
-const edge = EDGES.at(e);
-const a = nodeMap.get(edge.at(0));
-const b = nodeMap.get(edge.at(2));
-if (!a || !b) continue;
-const dx = b.x - a.x;
-const dy = b.y - a.y;
-const dist = Math.sqrt(dx * dx + dy * dy) + 0.01;
-const force = (dist - 104) * 0.035;
-const fx = (dx / dist) * force;
-const fy = (dy / dist) * force;
-a.vx += fx;
-a.vy += fy;
-b.vx -= fx;
-b.vy -= fy;
-}
-for (let i = 0; i < NODES.length; i++) {
-const n = NODES.at(i);
-n.vx = (n.vx - n.x * 0.004) * 0.82;
-n.vy = (n.vy - n.y * 0.004) * 0.82;
-n.x += n.vx;
-n.y += n.vy;
-}
-}
-NODES.forEach(function (n) {
-n.vx = 0;
-n.vy = 0;
-});
-}
+const TREE_ROOT_ID = 'sruti';
+
+      // Explicit horizontal tier per node type so Upaveda (Dhanurveda)
+      // and Upanishad (Mundaka) share the exact same Y level
+      const TYPE_LEVEL = {
+        Canon: 0,
+        Veda: 1,
+        VedaBranch: 1.55,
+        Upanishad: 2.35,
+        Upaveda: 2.35,
+        Priest: 2.35,
+        TextLayer: 3.25,
+        Shakha: 3.25,
+        Vedanga: 3.25,
+        Mahavakya: 4.15,
+        Dialogue: 4.15,
+        Metaphor: 4.15,
+        Model: 4.15,
+        Figure: 5.05,
+        ModelElement: 5.05,
+        Concept: 5.85,
+        School: 5.85
+      };
+
+      const TREE_PRIORITY = [
+        'HAS_BRANCH',
+        'CONTAINS_UPANISHAD',
+        'HAS_UPAVEDA',
+        'RECITED_BY',
+        'HAS_LAYER',
+        'HAS_SHAKHA',
+        'TEACHES_MAHAVAKYA',
+        'FEATURES_DIALOGUE',
+        'USES_METAPHOR',
+        'DEFINES_MODEL',
+        'PARTICIPATES_IN',
+        'HAS_ELEMENT',
+        'TEACHES_METHOD',
+        'MAPS_TO_UPANISHAD',
+        'INCLUDES'
+      ];
+
+      function computeInitialLayout() {
+        const childrenMap = new Map();
+        const assigned = new Set();
+
+        NODES.forEach(function (n) {
+          childrenMap.set(n.id, new Array());
+          n.vx = 0;
+          n.vy = 0;
+          n.pinned = false;
+        });
+
+        function attachChild(parentId, childId) {
+          if (!nodeMap.has(parentId) || !nodeMap.has(childId)) return;
+          if (assigned.has(childId)) return;
+          assigned.add(childId);
+          childrenMap.get(parentId).push(childId);
+        }
+
+        // Root and its four primary Vedas
+        assigned.add(TREE_ROOT_ID);
+        attachChild(TREE_ROOT_ID, 'rigveda');
+        attachChild(TREE_ROOT_ID, 'samaveda');
+        attachChild(TREE_ROOT_ID, 'yajurveda');
+        attachChild(TREE_ROOT_ID, 'atharvaveda');
+
+        // Build spanning tree under the four Vedas
+        const queue = new Array('rigveda', 'samaveda', 'yajurveda', 'atharvaveda');
+        while (queue.length > 0) {
+          const currentId = queue.shift();
+          for (let p = 0; p < TREE_PRIORITY.length; p++) {
+            const relType = TREE_PRIORITY.at(p);
+            for (let e = 0; e < EDGES.length; e++) {
+              const edge = EDGES.at(e);
+              if (edge.at(0) === currentId && edge.at(1) === relType) {
+                const nextId = edge.at(2);
+                if (!assigned.has(nextId)) {
+                  attachChild(currentId, nextId);
+                  queue.push(nextId);
+                }
+              }
+            }
+          }
+        }
+
+        // Attach companion canons under Sruti
+        attachChild(TREE_ROOT_ID, 'smrti');
+        attachChild(TREE_ROOT_ID, 'prasthanatrayi');
+        const extraQueue = new Array('smrti', 'prasthanatrayi');
+        while (extraQueue.length > 0) {
+          const currentId = extraQueue.shift();
+          for (let e = 0; e < EDGES.length; e++) {
+            const edge = EDGES.at(e);
+            const s = edge.at(0);
+            const t = edge.at(2);
+            if (s === currentId && !assigned.has(t)) {
+              attachChild(currentId, t);
+              extraQueue.push(t);
+            } else if (t === currentId && !assigned.has(s)) {
+              attachChild(currentId, s);
+              extraQueue.push(s);
+            }
+          }
+        }
+
+        NODES.forEach(function (n) {
+          if (!assigned.has(n.id)) {
+            attachChild('prasthanatrayi', n.id);
+          }
+        });
+
+        // Order nodes by DFS branch traversal so siblings stay grouped horizontally,
+        // while packing each horizontal tier into a narrow band
+        const ordered = new Array();
+        function collectDfs(id) {
+          ordered.push(nodeMap.get(id));
+          const kids = childrenMap.get(id) || new Array();
+          for (let i = 0; i < kids.length; i++) {
+            collectDfs(kids.at(i));
+          }
+        }
+        collectDfs(TREE_ROOT_ID);
+
+        const CANON_SUBROW = new Set(['smrti', 'prasthanatrayi']);
+        const tierBuckets = new Map();
+
+        ordered.forEach(function (n) {
+          if (n.id === TREE_ROOT_ID || CANON_SUBROW.has(n.id)) return;
+          const level = TYPE_LEVEL[n.type] !== undefined ? TYPE_LEVEL[n.type] : 4.15;
+          const key = String(level);
+          if (!tierBuckets.has(key)) {
+            tierBuckets.set(key, { level: level, items: new Array() });
+          }
+          tierBuckets.get(key).items.push(n);
+        });
+
+        const levelGapY = 128;
+        const maxPerRow = 11;
+        const wrapGapY = 66;
+
+        tierBuckets.forEach(function (bucket) {
+          const list = bucket.items;
+          const baseY = bucket.level * levelGapY - 220;
+
+          if (list.length <= maxPerRow) {
+            const stepX = list.length > 7 ? 88 : 112;
+            const totalW = (list.length - 1) * stepX;
+            list.forEach(function (n, idx) {
+              n.x = idx * stepX - totalW / 2;
+              n.y = baseY;
+            });
+          } else {
+            const rows = Math.ceil(list.length / maxPerRow);
+            const perRow = Math.ceil(list.length / rows);
+            list.forEach(function (n, idx) {
+              const rowIdx = Math.floor(idx / perRow);
+              const colIdx = idx % perRow;
+              const itemsInRow = Math.min(perRow, list.length - rowIdx * perRow);
+              const stepX = 88;
+              const rowW = (itemsInRow - 1) * stepX;
+              n.x = colIdx * stepX - rowW / 2;
+              n.y = baseY + (rowIdx - (rows - 1) / 2) * wrapGapY;
+            });
+          }
+        });
+
+        // Row 0: Sruti alone at the top apex
+        const root = nodeMap.get(TREE_ROOT_ID);
+        root.x = 0;
+        root.y = -320;
+
+        // Row 0.5: Companion canon pillars spaced apart below Sruti, above the 4 Vedas
+        const smrtiNode = nodeMap.get('smrti');
+        if (smrtiNode) {
+          smrtiNode.x = -230;
+          smrtiNode.y = -210;
+        }
+        const prasthanaNode = nodeMap.get('prasthanatrayi');
+        if (prasthanaNode) {
+          prasthanaNode.x = 230;
+          prasthanaNode.y = -210;
+        }
+      }
 computeInitialLayout();
 const starRand = seededRand(10801);
 const STARS = new Array();
